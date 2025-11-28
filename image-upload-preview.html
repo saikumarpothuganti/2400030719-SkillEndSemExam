@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Upload & Preview</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 10px;
+            padding: 30px;
+            text-align: center;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .upload-area:hover {
+            border-color: #764ba2;
+            background-color: #f8f9ff;
+        }
+
+        .upload-area.dragover {
+            background-color: #e8ebff;
+            border-color: #764ba2;
+        }
+
+        .file-input-label {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: transform 0.2s ease;
+        }
+
+        .file-input-label:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+            color: #667eea;
+        }
+
+        .upload-text {
+            color: #666;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+
+        .preview-area {
+            margin-top: 30px;
+            text-align: center;
+            display: none;
+        }
+
+        .preview-area.active {
+            display: block;
+        }
+
+        .preview-area h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 20px;
+        }
+
+        #imagePreview {
+            max-width: 100%;
+            max-height: 400px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            margin-bottom: 20px;
+        }
+
+        .image-info {
+            background: #f8f9ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            text-align: left;
+        }
+
+        .image-info p {
+            color: #555;
+            margin: 5px 0;
+            font-size: 14px;
+        }
+
+        .image-info strong {
+            color: #667eea;
+        }
+
+        .btn-change {
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-top: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .btn-change:hover {
+            background: #ee5a52;
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📸 Profile Picture Upload</h1>
+        
+        <div class="upload-area" id="uploadArea">
+            <div class="upload-icon">📁</div>
+            <label for="fileInput" class="file-input-label">
+                Choose Image
+            </label>
+            <input type="file" id="fileInput" accept="image/*">
+            <p class="upload-text">or drag and drop an image here</p>
+        </div>
+
+        <div class="preview-area" id="previewArea">
+            <h2>Preview:</h2>
+            <img id="imagePreview" src="" alt="Image Preview">
+            <div class="image-info" id="imageInfo"></div>
+            <button class="btn-change" onclick="changeImage()">Change Image</button>
+        </div>
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('fileInput');
+        const uploadArea = document.getElementById('uploadArea');
+        const previewArea = document.getElementById('previewArea');
+        const imagePreview = document.getElementById('imagePreview');
+        const imageInfo = document.getElementById('imageInfo');
+
+        // Handle file selection via button
+        fileInput.addEventListener('change', handleFileSelect);
+
+        // Drag and drop functionality
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0 && files[0].type.startsWith('image/')) {
+                displayImage(files[0]);
+            }
+        });
+
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (file && file.type.startsWith('image/')) {
+                displayImage(file);
+            } else {
+                alert('Please select a valid image file.');
+            }
+        }
+
+        function displayImage(file) {
+            // Create a FileReader to read the file
+            const reader = new FileReader();
+
+            reader.onload = function(e) {
+                // Set the image source to the file data
+                imagePreview.src = e.target.result;
+                
+                // Show preview area
+                previewArea.classList.add('active');
+                
+                // Display image information
+                const sizeInKB = (file.size / 1024).toFixed(2);
+                const sizeInMB = (file.size / (1024 * 1024)).toFixed(2);
+                const sizeDisplay = file.size > 1024 * 1024 ? `${sizeInMB} MB` : `${sizeInKB} KB`;
+                
+                imageInfo.innerHTML = `
+                    <p><strong>File Name:</strong> ${file.name}</p>
+                    <p><strong>File Size:</strong> ${sizeDisplay}</p>
+                    <p><strong>File Type:</strong> ${file.type}</p>
+                    <p><strong>Last Modified:</strong> ${new Date(file.lastModified).toLocaleDateString()}</p>
+                `;
+
+                // Scroll to preview
+                previewArea.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            };
+
+            // Read the file as a data URL
+            reader.readAsDataURL(file);
+        }
+
+        function changeImage() {
+            fileInput.value = '';
+            previewArea.classList.remove('active');
+            imagePreview.src = '';
+            imageInfo.innerHTML = '';
+        }
+    </script>
+</body>
+</html>
